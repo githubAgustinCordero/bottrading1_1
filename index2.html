@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Trading Simulator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c;
+            color: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+        
+        @media (min-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        .card {
+            background-color: #2d3748;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 400px;
+            background-color: #1a202c;
+            border-radius: 1rem;
+            margin-top: 1rem;
+            box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .chart-label {
+            position: absolute;
+            top: 0.5rem;
+            left: 1rem;
+            font-size: 0.875rem;
+            color: #a0aec0;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .button {
+            transition: transform 0.2s, background-color 0.2s;
+            transform-origin: center;
+        }
+        
+        .button:hover {
+            transform: scale(1.02);
+        }
+        
+        .button:active {
+            transform: scale(0.98);
+        }
+        
+        #message-box {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            background-color: #4a5568;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            z-index: 100;
+            max-width: 300px;
+            transition: opacity 0.3s ease-in-out;
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        #message-box.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <!-- Columna 1: Dashboard y Controles -->
+        <div class="flex flex-col gap-8">
+            <!-- Título Principal -->
+            <header class="text-center">
+                <h1 class="text-4xl font-extrabold text-white">Simulador de Trading</h1>
+                <p class="text-md text-gray-400 mt-2">Operaciones en tiempo real con datos de Binance</p>
+                <p class="mt-2"><a href="./" class="text-yellow-400 underline">Volver a UI avanzada</a></p>
+            </header>
+
+            <!-- Panel de Estado -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Estado Actual</h2>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400">Activo</span>
+                        <span id="current-asset" class="text-lg font-semibold text-white">BTC</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400">Precio Actual</span>
+                        <span id="current-price" class="text-lg font-semibold text-white">$0.00</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400">Balance</span>
+                        <span id="balance" class="text-lg font-semibold text-white">$0.00</span>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-sm text-gray-400">Estado del Bot</span>
+                        <span id="bot-status" class="text-lg font-semibold text-white">Detenido</span>
+                    </div>
+                </div>
+
+                <!-- Posición Abierta -->
+                <div id="position-details" class="mt-6 hidden">
+                    <h3 class="text-lg font-bold text-yellow-400 mb-2">Posición Abierta</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="flex flex-col">
+                            <span class="text-sm text-gray-400">Tipo</span>
+                            <span id="position-type" class="text-md font-semibold text-yellow-300"></span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm text-gray-400">Precio de Entrada</span>
+                            <span id="entry-price" class="text-md font-semibold text-white"></span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm text-gray-400">Tamaño</span>
+                            <span id="trade-size" class="text-md font-semibold text-white"></span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm text-gray-400">P/L Potencial</span>
+                            <span id="potential-result" class="text-md font-semibold text-white"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controles de Simulación -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Controles</h2>
+                <div class="flex flex-col gap-4">
+                    <div class="flex justify-between items-center bg-gray-700 p-4 rounded-xl">
+                        <span class="text-lg font-semibold text-white">Bot de Trading</span>
+                        <div class="button-group">
+                            <button id="start-bot-btn" class="button bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-full shadow-lg">Iniciar</button>
+                            <button id="stop-bot-btn" class="button bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full shadow-lg">Detener</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center bg-gray-700 p-4 rounded-xl">
+                        <span class="text-lg font-semibold text-white">Activo</span>
+                        <div class="button-group">
+                            <button id="change-btc-btn" class="button bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full shadow-lg">BTC</button>
+                            <button id="change-eth-btn" class="button bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-full shadow-lg">ETH</button>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center bg-gray-700 p-4 rounded-xl">
+                        <span class="text-lg font-semibold text-white">Reiniciar Simulador</span>
+                        <button id="reset-btn" class="button bg-gray-600 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded-full shadow-lg">Reiniciar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Configuración del Bot -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Configuración del Bot</h2>
+                <form id="bot-config-form">
+                    <div class="mb-4">
+                        <label class="block text-gray-300 text-sm font-bold mb-2">Indicador</label>
+                        <select id="indicator" name="indicator" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="stochastic">Estocástico</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Intervalo</label>
+                            <select id="interval" name="interval" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="1m">1m</option>
+                                <option value="5m">5m</option>
+                                <option value="15m">15m</option>
+                                <option value="1h">1h</option>
+                                <option value="4h">4h</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Tamaño de Trade</label>
+                            <input id="trade-size-config" type="number" name="tradeSize" min="1" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Buy (<K)%</label>
+                            <input id="stochastic-buy" type="number" name="stochasticBuy" min="0" max="100" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Sell (<K)%</label>
+                            <input id="stochastic-sell" type="number" name="stochasticSell" min="0" max="100" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Take Profit</label>
+                            <input id="take-profit-config" type="number" name="takeProfit" min="0" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Stop Loss</label>
+                            <input id="stop-loss-config" type="number" name="stopLoss" min="0" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="full-width mb-4">
+                        <label class="block text-gray-300 text-sm font-bold mb-2">Salida por Estocástico</label>
+                        <div class="flex items-center">
+                            <input id="stochastic-exit" type="checkbox" name="stochasticExit" class="form-checkbox h-5 w-5 text-blue-600 rounded-md">
+                            <label for="stochastic-exit" class="ml-2 text-gray-300">Habilitar</label>
+                        </div>
+                        <div id="stochastic-exit-timeframes-container" class="mt-2 flex flex-wrap gap-4 text-sm">
+                            <label class="flex items-center">
+                                <input type="checkbox" name="stochasticExitTimeframes" value="5m" class="form-checkbox h-4 w-4 text-blue-600 rounded-md">
+                                <span class="ml-2 text-gray-400">5m</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" name="stochasticExitTimeframes" value="15m" class="form-checkbox h-4 w-4 text-blue-600 rounded-md">
+                                <span class="ml-2 text-gray-400">15m</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" name="stochasticExitTimeframes" value="30m" class="form-checkbox h-4 w-4 text-blue-600 rounded-md">
+                                <span class="ml-2 text-gray-400">30m</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button id="update-config-btn" type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full shadow-lg button">Actualizar Parámetros</button>
+                </form>
+            </div>
+
+            <!-- Panel de Trading Manual -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Trading Manual</h2>
+                <form id="manual-trade-form">
+                    <div class="input-group">
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Tipo</label>
+                            <select id="trade-type-manual" name="type" class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="long">Long</option>
+                                <option value="short">Short</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Tamaño de Trade</label>
+                            <input id="trade-size-manual" type="number" name="tradeSize" min="1" required class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Take Profit</label>
+                            <input id="take-profit-manual" type="number" name="takeProfit" min="0" required class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-gray-300 text-sm font-bold mb-2">Stop Loss</label>
+                            <input id="stop-loss-manual" type="number" name="stopLoss" min="0" required class="w-full bg-gray-700 text-white p-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                    </div>
+                    <div class="flex gap-4 mt-4">
+                        <button id="open-trade-btn" type="submit" class="w-1/2 bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-full shadow-lg button">Abrir Posición</button>
+                        <button id="close-trade-btn" type="button" class="w-1/2 bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-full shadow-lg button">Cerrar Posición</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Columna 2: Gráficos e Historial -->
+        <div class="flex flex-col gap-8">
+            <!-- Gráfico de Precios -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Gráfico de Precios</h2>
+                <div class="chart-container">
+                    <span class="chart-label">Precio (últimas 100 velas)</span>
+                    <canvas id="price-chart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+            
+            <!-- Gráfico de Estocástico -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Gráfico de Estocástico</h2>
+                <div class="chart-container">
+                    <span class="chart-label">Estocástico (K y D)</span>
+                    <canvas id="stochastic-chart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- Historial de Operaciones -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Historial de Operaciones</h2>
+                <div class="overflow-x-auto rounded-lg">
+                    <table class="min-w-full divide-y divide-gray-700">
+                        <thead class="bg-gray-700">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Hora</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Activo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Tipo</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Tamaño</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Resultado</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase tracking-wider">Razón</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operations-history-body" class="bg-gray-800 divide-y divide-gray-700">
+                            <!-- Los datos de las operaciones se insertarán aquí -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cuadro de Mensajes -->
+    <div id="message-box" class="fixed top-8 right-8 p-4 bg-gray-700 text-white rounded-lg shadow-xl opacity-0 transition-opacity duration-300 pointer-events-none">
+        <p id="message-text"></p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const API_BASE_URL = `${window.location.origin}/bottrading1/api`;
+
+            // Elementos del DOM
+            const balanceEl = document.getElementById('balance');
+            const currentPriceEl = document.getElementById('current-price');
+            const botStatusEl = document.getElementById('bot-status');
+            const currentAssetEl = document.getElementById('current-asset');
+            const positionDetailsEl = document.getElementById('position-details');
+            const positionTypeEl = document.getElementById('position-type');
+            const entryPriceEl = document.getElementById('entry-price');
+            const tradeSizeEl = document.getElementById('trade-size');
+            const potentialResultEl = document.getElementById('potential-result');
+            const operationsHistoryBody = document.getElementById('operations-history-body');
+
+            const botConfigForm = document.getElementById('bot-config-form');
+            const manualTradeForm = document.getElementById('manual-trade-form');
+
+            const startBotBtn = document.getElementById('start-bot-btn');
+            const stopBotBtn = document.getElementById('stop-bot-btn');
+            const resetBtn = document.getElementById('reset-btn');
+            const changeBtcBtn = document.getElementById('change-btc-btn');
+            const changeEthBtn = document.getElementById('change-eth-btn');
+
+            const priceChartCanvas = document.getElementById('price-chart');
+            const stochasticChartCanvas = document.getElementById('stochastic-chart');
+            const priceCtx = priceChartCanvas.getContext('2d');
+            const stochasticCtx = stochasticChartCanvas.getContext('2d');
+
+            const messageBox = document.getElementById('message-box');
+            const messageText = document.getElementById('message-text');
+
+            let currentAsset = 'BTC';
+
+            // Función para mostrar mensajes
+            function showMessage(message, isError = false) {
+                messageText.textContent = message;
+                messageBox.classList.add('show');
+                if (isError) {
+                    messageBox.style.backgroundColor = '#e53e3e';
+                } else {
+                    messageBox.style.backgroundColor = '#4a5568';
+                }
+                setTimeout(() => {
+                    messageBox.classList.remove('show');
+                }, 3000);
+            }
+
+            // Función para dibujar un gráfico
+            function drawChart(canvas, ctx, data, color, label, isStochastic = false) {
+                // Ajustar tamaño del canvas a CSS para nitidez
+                const dpr = window.devicePixelRatio || 1;
+                const displayWidth = canvas.clientWidth;
+                const displayHeight = canvas.clientHeight;
+                if (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr) {
+                    canvas.width = displayWidth * dpr;
+                    canvas.height = displayHeight * dpr;
+                    ctx.scale(dpr, dpr);
+                }
+                const width = canvas.clientWidth;
+                const height = canvas.clientHeight;
+                const margin = 20;
+
+                ctx.clearRect(0, 0, width, height);
+
+                if (!data || (Array.isArray(data) && data.length < 2) || (isStochastic && (!data.kValues || data.kValues.length < 2))) return;
+
+                // Encontrar valores máximos y mínimos
+                const values = isStochastic ? data.kValues : data;
+                const minVal = Math.min(...values);
+                const maxVal = Math.max(...values);
+                const range = maxVal - minVal;
+
+                // Configuración del gráfico
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                
+                // Dibujar líneas de referencia para Estocástico
+                if (isStochastic) {
+                    const buyLineY = height - margin - ((20 - minVal) / range) * (height - 2 * margin);
+                    const sellLineY = height - margin - ((80 - minVal) / range) * (height - 2 * margin);
+                    
+                    ctx.strokeStyle = '#38a169'; // Green
+                    ctx.beginPath();
+                    ctx.moveTo(margin, buyLineY);
+                    ctx.lineTo(width - margin, buyLineY);
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#e53e3e'; // Red
+                    ctx.beginPath();
+                    ctx.moveTo(margin, sellLineY);
+                    ctx.lineTo(width - margin, sellLineY);
+                    ctx.stroke();
+                }
+
+                // Dibujar línea principal
+                ctx.beginPath();
+                const xStep = (width - 2 * margin) / (values.length - 1);
+                
+                // Función para mapear valor a posición Y del canvas
+                const mapY = (val) => height - margin - ((val - minVal) / range) * (height - 2 * margin);
+                
+                // Mover al primer punto
+                ctx.moveTo(margin, mapY(values[0]));
+                
+                // Dibujar el resto de los puntos
+                for (let i = 1; i < values.length; i++) {
+                    ctx.lineTo(margin + i * xStep, mapY(values[i]));
+                }
+                ctx.stroke();
+                
+                // Si es estocástico, dibujar la línea D
+                if (isStochastic && data.dValues) {
+                    ctx.strokeStyle = '#63b3ed'; // Blue
+                    ctx.beginPath();
+                    ctx.moveTo(margin, mapY(data.dValues[0]));
+                    for (let i = 1; i < data.dValues.length; i++) {
+                        ctx.lineTo(margin + i * xStep, mapY(data.dValues[i]));
+                    }
+                    ctx.stroke();
+                }
+            }
+            
+            // Función para actualizar los datos y la UI
+            async function updateStatus() {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/status`);
+                    const data = await response.json();
+                    
+                    // Actualizar estado general
+                    balanceEl.textContent = `$${data.balance.toFixed(2)}`;
+                    currentPriceEl.textContent = `$${data.currentPrice.toFixed(2)}`;
+                    botStatusEl.textContent = data.isBotRunning ? 'En funcionamiento' : 'Detenido';
+                    botStatusEl.style.color = data.isBotRunning ? '#48bb78' : '#e53e3e';
+                    currentAssetEl.textContent = data.currentAsset;
+
+                    // Actualizar posición
+                    if (data.position) {
+                        positionDetailsEl.classList.remove('hidden');
+                        positionTypeEl.textContent = data.position.type.toUpperCase();
+                        entryPriceEl.textContent = `$${data.position.entryPrice.toFixed(2)}`;
+                        tradeSizeEl.textContent = `$${data.position.tradeSize.toFixed(2)}`;
+                        
+                        const potentialResult = data.position.potentialResult;
+                        potentialResultEl.textContent = `$${potentialResult.toFixed(2)}`;
+                        potentialResultEl.style.color = potentialResult >= 0 ? '#48bb78' : '#e53e3e';
+
+                    } else {
+                        positionDetailsEl.classList.add('hidden');
+                    }
+                    
+                    // Actualizar historial
+                    operationsHistoryBody.innerHTML = '';
+                    data.operationsHistory.slice(-10).reverse().forEach(op => {
+                        const row = document.createElement('tr');
+                        const resultColor = op.result >= 0 ? 'text-green-400' : 'text-red-400';
+                        row.innerHTML = `
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${new Date(op.entryTime).toLocaleTimeString()}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${op.asset}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${op.type.toUpperCase()}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">$${op.tradeSize.toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium ${resultColor}">$${op.result.toFixed(2)}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-300">${op.reason}</td>
+                        `;
+                        operationsHistoryBody.appendChild(row);
+                    });
+                    
+                    // Cargar y dibujar el gráfico de precios
+                    const priceHistory = data.priceHistory;
+                    drawChart(priceChartCanvas, priceCtx, priceHistory, '#4299e1', 'Precio');
+                    
+                    // Cargar y dibujar el gráfico de estocástico
+                    const stochasticData = data.stochasticHistory;
+                    const formattedStochasticData = {
+                        kValues: stochasticData.map(entry => entry.k),
+                        dValues: stochasticData.map(entry => entry.d)
+                    };
+                    drawChart(stochasticChartCanvas, stochasticCtx, formattedStochasticData, '#63b3ed', 'Estocástico', true);
+                    
+                    // Llenar formulario de configuración del bot
+                    document.getElementById('indicator').value = data.botConfig.indicator;
+                    document.getElementById('interval').value = data.botConfig.interval;
+                    document.getElementById('trade-size-config').value = data.botConfig.tradeSize;
+                    document.getElementById('stochastic-buy').value = data.botConfig.stochasticBuy;
+                    document.getElementById('stochastic-sell').value = data.botConfig.stochasticSell;
+                    document.getElementById('take-profit-config').value = data.botConfig.takeProfit;
+                    document.getElementById('stop-loss-config').value = data.botConfig.stopLoss;
+                    document.getElementById('stochastic-exit').checked = data.botConfig.stochasticExit;
+                    
+                    document.querySelectorAll('input[name="stochasticExitTimeframes"]').forEach(checkbox => {
+                        checkbox.checked = data.botConfig.stochasticExitTimeframes.includes(checkbox.value);
+                    });
+                    
+                    currentAsset = data.currentAsset;
+
+                } catch (error) {
+                    console.error('Error fetching status:', error);
+                    showMessage('Error al conectar con el servidor.', true);
+                }
+            }
+
+            // Manejar envíos de formulario
+            botConfigForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(botConfigForm);
+                const config = Object.fromEntries(formData.entries());
+                
+                config.stochasticExit = formData.get('stochasticExit') === 'on';
+                config.stochasticExitTimeframes = [];
+                formData.getAll('stochasticExitTimeframes').forEach(tf => config.stochasticExitTimeframes.push(tf));
+                
+                config.rsiBuy = parseFloat(config.rsiBuy);
+                config.rsiSell = parseFloat(config.rsiSell);
+                config.stochasticBuy = parseFloat(config.stochasticBuy);
+                config.stochasticSell = parseFloat(config.stochasticSell);
+                config.tradeSize = parseFloat(config.tradeSize);
+                config.takeProfit = parseFloat(config.takeProfit);
+                config.stopLoss = parseFloat(config.stopLoss);
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/update-bot-params`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(config)
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Parámetros del bot actualizados.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al actualizar los parámetros.', true);
+                }
+            });
+
+            manualTradeForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const formData = new FormData(manualTradeForm);
+                const tradeData = {
+                    type: formData.get('type'),
+                    tradeSize: parseFloat(formData.get('tradeSize')),
+                    takeProfit: parseFloat(formData.get('takeProfit')),
+                    stopLoss: parseFloat(formData.get('stopLoss')),
+                    asset: currentAsset
+                };
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/trade`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(tradeData)
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Posición abierta con éxito.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al realizar la operación.', true);
+                }
+            });
+
+            // Manejar clics en botones
+            startBotBtn.addEventListener('click', async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/start-bot`, { method: 'POST' });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Bot iniciado.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al iniciar el bot.', true);
+                }
+            });
+
+            stopBotBtn.addEventListener('click', async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/stop-bot`, { method: 'POST' });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Bot detenido.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al detener el bot.', true);
+                }
+            });
+
+            document.getElementById('close-trade-btn').addEventListener('click', async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/close`, { method: 'POST' });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Posición cerrada con éxito.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al cerrar la posición.', true);
+                }
+            });
+
+            resetBtn.addEventListener('click', async () => {
+                const initialBalance = parseFloat(prompt('Introduce el balance inicial para reiniciar el simulador:', '100000'));
+                if (isNaN(initialBalance) || initialBalance <= 0) {
+                    showMessage('Balance inicial no válido.', true);
+                    return;
+                }
+                const resetAsset = prompt('Introduce el activo para reiniciar (BTC o ETH):', 'BTC');
+                if (!['BTC', 'ETH'].includes(resetAsset.toUpperCase())) {
+                    showMessage('Activo no válido.', true);
+                    return;
+                }
+                
+                try {
+                    const response = await fetch(`${API_BASE_URL}/reset`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ initialBalance, asset: resetAsset.toUpperCase() })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Simulador reiniciado.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al reiniciar el simulador.', true);
+                }
+            });
+
+            changeBtcBtn.addEventListener('click', async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/change-asset`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ asset: 'BTC' })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Activo cambiado a BTC.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al cambiar el activo.', true);
+                }
+            });
+
+            changeEthBtn.addEventListener('click', async () => {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/change-asset`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ asset: 'ETH' })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showMessage('Activo cambiado a ETH.');
+                        updateStatus();
+                    } else {
+                        showMessage(result.message, true);
+                    }
+                } catch (error) {
+                    showMessage('Error al cambiar el activo.', true);
+                }
+            });
+
+            // Inicializar y actualizar periódicamente
+            updateStatus();
+            setInterval(updateStatus, 3000); // Actualizar cada 3 segundos
+        });
+    </script>
+</body>
+
+</html>

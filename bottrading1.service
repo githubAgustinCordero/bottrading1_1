@@ -1,0 +1,14 @@
+[Unit]
+Description=BotTrading1 Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/agubot.ddns.net/bottrading1
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target
